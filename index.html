@@ -1052,6 +1052,59 @@
     }
 
     // KST calendar fields represented in UTC, independent of browser timezone.
+    // Set false only after restoring and verifying an authorized ERICA data source.
+    const MANUAL_MEAL_MODE = true;
+    const MANUAL_MEALS = [
+    {
+        "type": "조식",
+        "kor": "쉬림프베이컨볶음밥*계란후라이 / 우동장국 / 야채샐러드*드레싱 / 깍두기 / 시리얼*우유 (1,000원)",
+        "eng": "Shrimp and bacon fried rice with fried egg / Udon broth / Vegetable salad with dressing / Radish kimchi / Cereal with milk (₩1,000)",
+        "chn": "虾仁培根炒饭配煎蛋 / 乌冬汤 / 蔬菜沙拉配酱汁 / 萝卜泡菜 / 麦片配牛奶 (₩1,000)",
+        "tags": [
+            "🐷 돼지고기(Pork/猪肉)",
+            "🥚 계란(Egg/鸡蛋)",
+            "🥛 유제품(Dairy/乳制品)",
+            "🌾 밀가루(Wheat/小麦)"
+        ]
+    },
+    {
+        "type": "중식",
+        "kor": "미트볼스파게티*마늘바게트 / 쌀밥 / 유부국 / 옥수수콘야채샐러드 / 배추김치 / 청귤쥬스 (5,000원)",
+        "eng": "Meatball spaghetti with garlic baguette / Rice / Fried tofu soup / Corn and vegetable salad / Napa cabbage kimchi / Green tangerine juice (₩5,000)",
+        "chn": "肉丸意大利面配蒜香法棍 / 米饭 / 油豆腐汤 / 玉米蔬菜沙拉 / 白菜泡菜 / 青橘汁 (₩5,000)",
+        "tags": [
+            "🥜 콩/견과(Soy&Nuts/大豆&坚果)",
+            "🌾 밀가루(Wheat/小麦)"
+        ]
+    },
+    {
+        "type": "중식",
+        "kor": "파채불고기 / 쌀밥 / 유부국 / 옥수수콘야채샐러드 / 배추김치 (4,500원)",
+        "eng": "Bulgogi with shredded green onions / Rice / Fried tofu soup / Corn and vegetable salad / Napa cabbage kimchi (₩4,500)",
+        "chn": "韩式烤肉配葱丝 / 米饭 / 油豆腐汤 / 玉米蔬菜沙拉 / 白菜泡菜 (₩4,500)",
+        "tags": [
+            "🐄 소고기(Beef/牛肉)",
+            "🥜 콩/견과(Soy&Nuts/大豆&坚果)"
+        ]
+    },
+    {
+        "type": "석식",
+        "kor": "얼큰소고기만두전골 / 쌀밥 / 삼색겨자냉채 / 배추김치 (4,500원)",
+        "eng": "Spicy beef and dumpling hot pot / Rice / Three-color chilled mustard salad / Napa cabbage kimchi (₩4,500)",
+        "chn": "香辣牛肉饺子火锅 / 米饭 / 三色芥末凉拌菜 / 白菜泡菜 (₩4,500)",
+        "tags": [
+            "🐄 소고기(Beef/牛肉)",
+            "🌾 밀가루(Wheat/小麦)"
+        ]
+    }
+];
+    function manualMealLabel() {
+        return ({ko:"임시 식단 · 2026-12-08 기준",en:"Sample menu · Dec 8, 2026",zh:"临时菜单 · 2026-12-08"})[AppState.currentLang] || "Sample menu";
+    }
+    function manualMealData() {
+        return {"2026-12-08(화)": MANUAL_MEALS};
+    }
+
     function getKstCalendarDate() { return new Date(Date.now() + 9 * 60 * 60 * 1000); }
 
     function getFormattedDate(dateObj) {
@@ -1848,10 +1901,13 @@
         
         try {
             if(force) await new Promise(resolve => setTimeout(resolve, 800));
-            const response = await fetch('https://joonxkim.github.io/hanyang-menu-api/weekly_menu.json?t=' + new Date().getTime());
-            if (!response.ok) throw new Error('Network response was not ok');
-            
-            AppState.meal.data = await response.json();
+            if (MANUAL_MEAL_MODE) {
+                AppState.meal.data = manualMealData();
+            } else {
+                const response = await fetch('https://joonxkim.github.io/hanyang-menu-api/weekly_menu.json?t=' + Date.now());
+                if (!response.ok) throw new Error('Network response was not ok');
+                AppState.meal.data = await response.json();
+            }
             renderMeals(); 
             renderHomeMeals(); 
             if(AppState.userRole === 'admin') renderAdminMealControl();
@@ -1950,6 +2006,10 @@
     function renderMeals() {
         if (!AppState.meal.data || Object.keys(AppState.meal.data).length === 0) return;
         const container = document.getElementById('mealContent'); container.innerHTML = '';
+        if (MANUAL_MEAL_MODE) {
+            container.innerHTML = '<p class="text-xs text-gray-500 mb-3">' + manualMealLabel() + '</p>' + generateMealHTML(MANUAL_MEALS);
+            return;
+        }
         const now = getKstCalendarDate(); const todayStr = getFormattedDate(now);
 
         if (AppState.meal.currentTab === 'today') {
@@ -1991,6 +2051,14 @@
     function renderHomeMeals() {
         const container = document.getElementById('homeMealContent'); 
         const tCont = document.getElementById('homeMealTitleContainer');
+        if (MANUAL_MEAL_MODE) {
+            const now = getKstCalendarDate();
+            const minutes = now.getUTCHours()*60 + now.getUTCMinutes();
+            const type = minutes < 540 ? '조식' : minutes < 800 ? '중식' : '석식';
+            if (tCont) tCont.textContent = manualMealLabel();
+            container.innerHTML = generateMealHTML(MANUAL_MEALS.filter(m => m.type === type), true);
+            return;
+        }
         if (!AppState.meal.data || Object.keys(AppState.meal.data).length === 0) { 
             container.innerHTML = `<p class="text-xs text-gray-500 text-center py-2">${AppData.dict[AppState.currentLang]['mealErrorDesc']}</p>`; 
             return; 
@@ -2000,7 +2068,7 @@
         let targetDate = new Date(now); let targetType = ''; let isTomorrow = false;
         
         const todayStr = getFormattedDate(now);
-        let dailyMeals = AppState.meal.data[todayStr] || [];
+        let dailyMeals = MANUAL_MEAL_MODE ? MANUAL_MEALS : (AppState.meal.data[todayStr] || []);
         
         let nextMealTypes = [];
         if (timeMinutes < 9 * 60) nextMealTypes = ['조식', '중식', '석식'];
@@ -2016,7 +2084,7 @@
         if (!foundMeal) {
             targetDate.setUTCDate(now.getUTCDate() + 1);
             isTomorrow = true;
-            dailyMeals = AppState.meal.data[getFormattedDate(targetDate)] || [];
+            dailyMeals = MANUAL_MEAL_MODE ? MANUAL_MEALS : (AppState.meal.data[getFormattedDate(targetDate)] || []);
             for (let type of ['조식', '중식', '석식']) {
                 foundMeal = dailyMeals.find(m => m.type === type);
                 if (foundMeal) { targetType = type; break; }
