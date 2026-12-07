@@ -1051,14 +1051,17 @@
         return `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
     }
 
+    // KST calendar fields represented in UTC, independent of browser timezone.
+    function getKstCalendarDate() { return new Date(Date.now() + 9 * 60 * 60 * 1000); }
+
     function getFormattedDate(dateObj) {
-        const year = dateObj.getFullYear(); const month = String(dateObj.getMonth() + 1).padStart(2, '0'); const day = String(dateObj.getDate()).padStart(2, '0');
-        return `${year}-${month}-${day}(${AppData.apiWeekDaysMap[dateObj.getDay()]})`;
+        const year = dateObj.getUTCFullYear(); const month = String(dateObj.getUTCMonth() + 1).padStart(2, '0'); const day = String(dateObj.getUTCDate()).padStart(2, '0');
+        return `${year}-${month}-${day}(${AppData.apiWeekDaysMap[dateObj.getUTCDay()]})`;
     }
 
     function parseDateStr(dateStr) {
         const parts = dateStr.split('(')[0].split('-');
-        return new Date(parts[0], parts[1] - 1, parts[2]);
+        return new Date(Date.UTC(parts[0], parts[1] - 1, parts[2]));
     }
 
     function localizeDateKey(dateKeyStr) {
@@ -1947,7 +1950,7 @@
     function renderMeals() {
         if (!AppState.meal.data || Object.keys(AppState.meal.data).length === 0) return;
         const container = document.getElementById('mealContent'); container.innerHTML = '';
-        const now = new Date(); const todayStr = getFormattedDate(now);
+        const now = getKstCalendarDate(); const todayStr = getFormattedDate(now);
 
         if (AppState.meal.currentTab === 'today') {
             container.classList.remove('max-h-[350px]', 'overflow-y-auto'); 
@@ -1958,10 +1961,10 @@
             container.classList.add('max-h-[350px]', 'overflow-y-auto', 'hide-scrollbar'); 
             let html = '';
             
-            const currentDay = now.getDay(); const endDate = new Date(now);
-            if (currentDay === 0) endDate.setDate(now.getDate() + 6); else endDate.setDate(now.getDate() + (7 - currentDay)); 
-            const todayTime = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-            const endTime = new Date(endDate.getFullYear(), endDate.getMonth(), endDate.getDate()).getTime();
+            const currentDay = now.getUTCDay(); const endDate = new Date(now);
+            if (currentDay === 0) endDate.setUTCDate(now.getUTCDate() + 6); else endDate.setUTCDate(now.getUTCDate() + (7 - currentDay)); 
+            const todayTime = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate())).getTime();
+            const endTime = new Date(Date.UTC(endDate.getUTCFullYear(), endDate.getUTCMonth(), endDate.getUTCDate())).getTime();
 
             for (const [dateKey, meals] of Object.entries(AppState.meal.data)) {
                 const mealDate = parseDateStr(dateKey); const mealTime = mealDate.getTime();
@@ -1993,7 +1996,7 @@
             return; 
         }
         
-        const now = new Date(); const timeMinutes = now.getHours() * 60 + now.getMinutes();
+        const now = getKstCalendarDate(); const timeMinutes = now.getUTCHours() * 60 + now.getUTCMinutes();
         let targetDate = new Date(now); let targetType = ''; let isTomorrow = false;
         
         const todayStr = getFormattedDate(now);
@@ -2011,7 +2014,7 @@
         }
 
         if (!foundMeal) {
-            targetDate.setDate(now.getDate() + 1);
+            targetDate.setUTCDate(now.getUTCDate() + 1);
             isTomorrow = true;
             dailyMeals = AppState.meal.data[getFormattedDate(targetDate)] || [];
             for (let type of ['조식', '중식', '석식']) {
@@ -2055,7 +2058,7 @@
     function renderAdminMealControl() {
         const container = document.getElementById('adminMealControlList'); if (!container) return;
         
-        const now = new Date(); const timeMinutes = now.getHours() * 60 + now.getMinutes();
+        const now = getKstCalendarDate(); const timeMinutes = now.getUTCHours() * 60 + now.getUTCMinutes();
         let targetDate = new Date(now); let targetType = ''; 
         
         const todayStr = getFormattedDate(now);
@@ -2073,7 +2076,7 @@
         }
 
         if (!foundMeal) {
-            targetDate.setDate(now.getDate() + 1);
+            targetDate.setUTCDate(now.getUTCDate() + 1);
             dailyMeals = AppState.meal.data[getFormattedDate(targetDate)] || [];
             for (let type of ['조식', '중식', '석식']) {
                 foundMeal = dailyMeals.find(m => m.type === type);
@@ -2249,7 +2252,7 @@
             else if (wRatio >= 0.3) { wColor = 'bg-status-yellow'; wText = AppData.dict[AppState.currentLang]['congNormal']; wTextColor = 'text-yellow-600'; }
 
             let cCount = 15; const cTotal = 120;
-            const now = new Date(); const currentMins = now.getHours() * 60 + now.getMinutes();
+            const now = getKstCalendarDate(); const currentMins = now.getUTCHours() * 60 + now.getUTCMinutes();
             let isMealTime = (currentMins >= 460 && currentMins <= 540) || (currentMins >= 690 && currentMins <= 800) || (currentMins >= 1030 && currentMins <= 1120);
             if (isMealTime) cCount = 85; 
             
