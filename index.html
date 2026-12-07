@@ -2055,7 +2055,11 @@
             const now = getKstCalendarDate();
             const minutes = now.getUTCHours()*60 + now.getUTCMinutes();
             const type = minutes < 540 ? '조식' : minutes < 800 ? '중식' : '석식';
-            if (tCont) tCont.textContent = manualMealLabel();
+            if (tCont) {
+                tCont.className = 'flex items-center';
+                const heading = ({ko:"오늘의 식단",en:"Today's Menu",zh:"今日菜单"})[AppState.currentLang] || "Today's Menu";
+                tCont.innerHTML = `<h3 class="font-bold text-gray-800 text-sm">${heading}</h3>`;
+            }
             container.innerHTML = generateMealHTML(MANUAL_MEALS.filter(m => m.type === type), true);
             return;
         }
