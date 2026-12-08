@@ -2058,7 +2058,7 @@
             if (tCont) {
                 tCont.className = 'flex items-center';
                 const heading = ({ko:"오늘의 식단",en:"Today's Menu",zh:"今日菜单"})[AppState.currentLang] || "Today's Menu";
-                tCont.innerHTML = `<h3 class="font-bold text-gray-800 text-sm">${heading}</h3>`;
+                tCont.innerHTML = `<h3 class="font-bold text-gray-800 text-sm flex items-center gap-2"><i class="ph-fill ph-fork-knife text-erica text-lg"></i><span>${heading}</span></h3>`;
             }
             container.innerHTML = generateMealHTML(MANUAL_MEALS.filter(m => m.type === type), true);
             return;
